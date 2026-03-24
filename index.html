@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Present Perfect Puzzle</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500&display=swap" rel="stylesheet">
+<style>
+body {
+    margin: 0;
+    font-family: 'Orbitron', sans-serif;
+    background: linear-gradient(135deg, #e6d6ff, #b388ff);
+    overflow: hidden;
+}
+
+h1 {
+    text-align: center;
+    margin: 10px;
+    font-size: 36px;
+}
+
+.progress, .timer {
+    text-align: center;
+    font-size: 22px;
+    margin-bottom: 5px;
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    grid-template-rows: repeat(3, 1fr);
+    width: 100vw;
+    height: 80vh;
+    gap: 4px;
+    display: none;
+}
+
+.card {
+    position: relative;
+    overflow: hidden;
+    border-radius: 16px;
+}
+
+/* КАРТИНКА */
+.bg {
+    position: absolute;
+    inset: 0;
+    background-image: url('https://i.postimg.cc/PfYxP3GS/c0e58fd5ccb4e6fc5d76094e69f73b01.jpg');
+    background-size: 400% 300%;
+    z-index: 1;
+}
+
+/* КАРТОЧКА */
+.content {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+
+    background: #b388ff;
+
+    border: 1px solid rgba(255,255,255,0.6);
+    box-shadow: 
+        inset 0 2px 8px rgba(255,255,255,0.5),
+        inset 0 -3px 10px rgba(120,0,200,0.4),
+        0 6px 15px rgba(0,0,0,0.2);
+
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+    text-align: center;
+
+    transition: opacity 0.5s ease;
+}
+
+.task {
+    font-size: 26px;
+    font-weight: 600;
+    margin-bottom: 15px;
+}
+
+input {
+    width: 80%;
+    padding: 12px;
+    font-size: 18px;
+    border-radius: 12px;
+    border: none;
+    margin-bottom: 10px;
+}
+
+button {
+    background: #9575cd;
+    border: none;
+    padding: 12px 22px;
+    border-radius: 25px;
+    font-size: 18px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+/* ОТКРЫТИЕ */
+.correct .content {
+    opacity: 0;
+    pointer-events: none;
+}
+
+.correct {
+    box-shadow: 0 0 25px rgba(150, 0, 255, 0.8);
+}
+
+.shake {
+    animation: shake 0.3s;
+}
+
+@keyframes shake {
+    0% { transform: translateX(0); }
+    25% { transform: translateX(-6px); }
+    50% { transform: translateX(6px); }
+    75% { transform: translateX(-6px); }
+    100% { transform: translateX(0); }
+}
+
+.start {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: linear-gradient(135deg, #e6d6ff, #b388ff);
+    z-index: 10;
+}
+
+.start button {
+    font-size: 28px;
+    padding: 25px 50px;
+    border-radius: 40px;
+}
+
+.win {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 60px;
+    font-weight: bold;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.5s;
+}
+
+.win.show {
+    opacity: 1;
+}
+
+.confetti {
+    position: fixed;
+    width: 10px;
+    height: 10px;
+    top: 0;
+    animation: fall 3s linear forwards;
+}
+
+@keyframes fall {
+    to {
+        transform: translateY(100vh) rotate(360deg);
+        opacity: 0;
+    }
+}
+</style>
+</head>
+<body>
+
+<div class="start" id="startScreen">
+    <button onclick="startGame()">START GAME</button>
+</div>
+
+<h1>Present Perfect Puzzle</h1>
+<div class="progress" id="progress">0 / 12 correct</div>
+<div class="timer" id="timer">Time: 0s</div>
+
+<div class="grid" id="grid"></div>
+<div class="win" id="win">🎉 YOU WIN! 🎉</div>
+
+<script>
+const tasks = [
+    {q: "I (visit) London.", a: "have visited"},
+    {q: "She (eat) sushi.", a: "has eaten"},
+    {q: "They (watch) this movie.", a: "have watched"},
+    {q: "He (write) a letter.", a: "has written"},
+    {q: "We (see) that place.", a: "have seen"},
+    {q: "I (break) my phone.", a: "have broken"},
+    {q: "She (forget) her keys.", a: "has forgotten"},
+    {q: "They (build) a house.", a: "have built"},
+    {q: "He (take) my pen.", a: "has taken"},
+    {q: "We (find) the answer.", a: "have found"},
+    {q: "I (lose) my wallet.", a: "have lost"},
+    {q: "She (begin) the lesson.", a: "has begun"}
+];
+
+const shuffled = [...tasks].sort(() => Math.random() - 0.5);
+
+let correctCount = 0;
+let time = 0;
+let timerInterval;
+
+const grid = document.getElementById("grid");
+
+function startGame() {
+    document.getElementById("startScreen").style.display = "none";
+    grid.style.display = "grid";
+    createCards();
+
+    timerInterval = setInterval(() => {
+        time++;
+        document.getElementById("timer").textContent = `Time: ${time}s`;
+    }, 1000);
+}
+
+function createCards() {
+    shuffled.forEach((task, index) => {
+        const col = index % 4;
+        const row = Math.floor(index / 4);
+
+        const card = document.createElement("div");
+        card.className = "card";
+
+        card.innerHTML = `
+            <div class="bg" style="background-position: ${col * 33.33}% ${row * 50}%"></div>
+            <div class="content">
+                <div class="task">${task.q}</div>
+                <input type="text" id="input-${index}" placeholder="Write answer">
+                <button onclick="check(${index})">SEND</button>
+            </div>
+        `;
+
+        grid.appendChild(card);
+    });
+}
+
+function check(i) {
+    const input = document.getElementById(`input-${i}`);
+    const value = input.value.trim().toLowerCase();
+
+    if (value === shuffled[i].a) {
+        const card = input.closest('.card');
+
+        if (!card.classList.contains('correct')) {
+            card.classList.add('correct');
+            correctCount++;
+            updateProgress();
+        }
+    } else {
+        const card = input.closest('.card');
+        card.classList.add('shake');
+        input.style.background = '#ffcccc';
+
+        setTimeout(() => card.classList.remove('shake'), 300);
+    }
+}
+
+function updateProgress() {
+    document.getElementById("progress").textContent = `${correctCount} / 12 correct`;
+
+    if (correctCount === 12) {
+        clearInterval(timerInterval);
+        document.getElementById("win").classList.add("show");
+        launchConfetti();
+    }
+}
+
+function launchConfetti() {
+    for (let i = 0; i < 100; i++) {
+        const c = document.createElement('div');
+        c.className = 'confetti';
+        c.style.left = Math.random() * 100 + 'vw';
+        c.style.background = `hsl(${Math.random()*360},100%,50%)`;
+        document.body.appendChild(c);
+
+        setTimeout(() => c.remove(), 3000);
+    }
+}
+</script>
+
+</body>
+</html>
